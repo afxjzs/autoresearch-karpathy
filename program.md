@@ -18,6 +18,16 @@ To set up a new experiment, work with the user to:
 
 Once you get confirmation, kick off the experimentation.
 
+## Hardware constraints
+
+This machine runs an **NVIDIA RTX 4060 Ti with 16 GB VRAM** (Ada Lovelace, compute capability 8.9). This is NOT an H100 — key implications:
+
+- **Hard VRAM ceiling: 16 GB.** The baseline uses ~11.7 GB at DEVICE_BATCH_SIZE=32. You have ~4 GB headroom. OOM = wasted experiment.
+- **Throughput is ~12x lower than H100.** You get ~42M tokens in 5 minutes vs ~500M on H100. This means val_bpb will be higher (worse) than H100 runs — that's expected. Focus on *relative* improvement from your baseline, not absolute numbers.
+- **DEVICE_BATCH_SIZE * MAX_SEQ_LEN must evenly divide TOTAL_BATCH_SIZE.** If you change batch size, check this math or the assert will crash.
+- **MFU is low (~3%).** Improving throughput (more tokens in 5 minutes) can help val_bpb as much as architecture changes. Consider this axis.
+- **Avoid expensive experiments first.** Try hyperparameter sweeps and small architecture tweaks before large model changes that risk OOM.
+
 ## Experimentation
 
 Each experiment runs on a single GPU. The training script runs for a **fixed time budget of 5 minutes** (wall clock training time, excluding startup/compilation). You launch it simply as: `uv run train.py`.
